@@ -1,0 +1,17 @@
+@import "tailwindcss";
+@import "tw-animate-css";
+
+@theme {
+  --color-background: #f6f7f2;
+  --color-foreground: #132f30;
+  --color-primary: #096257;
+  --color-primary-foreground: white;
+  --color-muted: #e2eee7;
+  --color-muted-foreground: #506461;
+  --color-border: #ccd7cf;
+  --font-sans: "Segoe UI", system-ui, sans-serif;
+}
+
+body {
+  @apply bg-background text-foreground antialiased;
+}
