@@ -1,6 +1,10 @@
 # EduAssist AI
 
-Mini-projet de stage professionnel d’Ismail Nafi. Le backend gère l’authentification, les cours et leurs PDF, le dialogue pédagogique, les résumés, les QCM individuels et les tableaux de bord. Le frontend affiche encore une page d’accueil technique en français. Les interfaces métier feront l’objet d’une prochaine mission.
+Mini-projet de stage professionnel d’Ismail Nafi. Le backend gère l’authentification, les cours et leurs PDF, le dialogue pédagogique, les résumés, les QCM individuels et les tableaux de bord. Le frontend React propose les espaces étudiant et enseignant en français, avec authentification JWT, cours, IA, QCM, résultats et tableaux de bord. Voir [docs/FRONTEND.md](docs/FRONTEND.md).
+
+**[Préparer la démonstration](docs/DEMO.md)** · [Présentation](docs/PROJECT_OVERVIEW.md) · [Tests exécutés](docs/TEST_REPORT.md) · [Sécurité](docs/SECURITY.md)
+
+![Espace étudiant avec les données de démonstration](docs/screenshots/etudiant-tableau-de-bord.png)
 
 ## Démarrer sous Windows
 
@@ -46,6 +50,8 @@ npm.cmd run dev
 Ouvrir [EduAssist AI](http://localhost:5173). Vite exige le port 5173. Arrêter les serveurs lancés en terminal avec Ctrl+C avant de les relancer.
 
 ## Comptes de démonstration
+
+Le démarrage simple crée les comptes. Pour installer les quatre cours, leurs PDF, les QCM et les résultats, suivre [le guide de démonstration](docs/DEMO.md). Les PDF sont générés localement. Les données persistent entre redémarrages.
 
 | Profil | E-mail | Mot de passe local |
 | --- | --- | --- |
@@ -103,13 +109,15 @@ Le chat, les résumés et les QCM transmettent des passages du support à OpenAI
 
 Utiliser une base vide dédiée, séparée des données de démonstration. Appliquer [docs/schema.sql](docs/schema.sql) une fois avec un compte d’administration. Le profil `prod` valide le schéma au démarrage et désactive Swagger. Seul `dev` utilise `ddl-auto=update`. Ne pas activer les deux profils ensemble.
 
-Pour une base de mission 1 existante, suivre la [migration additive](docs/AI_ARCHITECTURE.md#migration-mariadb). Fournir au processus un compte MariaDB à privilèges limités, son mot de passe, une clé JWT stable via le gestionnaire de secrets et un répertoire persistant privé pour les PDF. Configurer HTTPS et servir l’API et le frontend sous la même origine. Aucun compte n’est créé automatiquement en production.
+Pour une base de mission 1 existante, suivre la [migration additive](docs/AI_ARCHITECTURE.md#migration-mariadb). Fournir au processus un compte MariaDB à privilèges limités, son mot de passe, une clé JWT stable via le gestionnaire de secrets et un répertoire persistant privé pour les PDF. Configurer HTTPS et servir l’API et le frontend sous la même origine. Le démarrage en production refuse une base contenant les adresses des comptes de démonstration. Les boutons de connexion rapide sont exclus du build Vite.
 
 ## Tests
 
-- Depuis `backend`, `.\mvnw.cmd test` active le profil `dev` et utilise une base MariaDB réelle. Les tests supposent les identifiants de démonstration initiaux. Ils annulent leurs transactions et isolent les PDF sous `target/test-uploads`. Le schéma et les comptes de démonstration persistent. Ne jamais cibler une base de production.
-- Depuis `frontend`, `npm.cmd ci` puis `npm.cmd run build` vérifient TypeScript et génèrent `dist/`.
+- Depuis `backend`, `.\mvnw.cmd clean verify` active les tests profilés et utilise une base MariaDB réelle. Les tests supposent les identifiants de démonstration initiaux. Ils annulent leurs transactions et isolent les PDF sous `target/test-uploads`. Le schéma et les comptes de démonstration persistent. Ne jamais cibler une base de production.
+- Depuis `frontend`, `npm.cmd ci`, `npm.cmd run typecheck` puis `npm.cmd run build` vérifient TypeScript et génèrent `dist/`.
 - La suite `.\mvnw.cmd verify` utilise des simulations pour le fournisseur. Le [test réel facultatif](docs/VALIDATION.md#essai-openai-facultatif) doit être demandé séparément.
+
+- Avec la démonstration en cours sur 5173 et 8081, `npm.cmd run test:e2e` depuis `frontend` teste les deux rôles dans Edge. Par défaut, il ne déclenche aucune génération IA.
 
 ## Organisation
 

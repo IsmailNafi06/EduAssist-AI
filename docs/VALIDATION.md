@@ -1,6 +1,10 @@
 # Validations EduAssist AI
 
-## Mission 2 · Backend 0.2.0
+## Intégration P04 et P05
+
+Consulter [les essais d’intégration et leurs limites](TEST_REPORT.md), [le scénario reproductible](DEMO.md) et [les contrôles de sécurité](SECURITY.md). Les résultats des missions précédentes sont archivés ci-dessous. Les contrôles actuels se font avec le frontend complet et une base de développement isolée.
+
+## Archives de la mission 2 · Backend 0.2.0
 
 Vérifications réalisées le 16 décembre 2026 sous Windows, sur MariaDB XAMPP 10.4.32 et Java 21. Spring Boot 3.5.16 utilise le module `spring-ai-openai` 1.1.8. Le frontend est inchangé.
 
@@ -52,7 +56,7 @@ Après le premier essai, seuls le résumé et le QCM ont été lancés. Les code
 
 ### Limites de la validation
 
-Les essais réels utilisent un petit PDF textuel. La sélection des passages sur document long et les erreurs de quota sont contrôlées dans les tests sans appel réel à OpenAI. La version de production 0.2.0 n’a pas été déployée. Les interfaces métier restent à réaliser.
+Les essais réels utilisent un petit PDF textuel. La sélection des passages sur document long et les erreurs de quota sont contrôlées dans les tests sans appel réel à OpenAI. La version de production 0.2.0 n’a pas été déployée.
 
 ## Archives de la mission 1 · Backend 0.1.0
 
@@ -102,4 +106,4 @@ Le composant Button de style shadcn/ui est intégré aux sources du frontend. La
 - Maven global était absent. Le Wrapper utilise Maven 3.9.15. Son script Windows vérifie que la propriété PowerShell Target existe avant de l’indexer.
 - Le serveur XAMPP limite `max_allowed_packet` à 1 Mio. L’application conserve les fichiers sur disque et contrôle séparément le volume de texte admissible. La configuration du serveur est inchangée.
 - Le schéma SQL d’installation a été extrait des tables créées par Hibernate, sans données ni compte. Il n’a pas été réimporté sur la base de développement existante.
-- Les écrans métier, les fonctions d’IA, la passation des QCM et les statistiques sont réservés aux prochaines missions.
+- Les écrans métier, les fonctions d’IA, la passation des QCM et les statistiques étaient hors périmètre lors de cette première validation.

@@ -17,17 +17,14 @@ const buttonVariants = cva(
   },
 )
 
-type ButtonProps = ComponentProps<'button'> & VariantProps<typeof buttonVariants> & {
-  asChild?: boolean
-}
+type ButtonProps = ComponentProps<'button'> &
+  VariantProps<typeof buttonVariants> & {
+    asChild?: boolean
+  }
 
 export function Button({ asChild, variant, size, className, ...props }: ButtonProps) {
   const Component = asChild ? Slot.Root : 'button'
   return (
-    <Component
-      data-slot="button"
-      className={cn(buttonVariants({ variant, size, className }))}
-      {...props}
-    />
+    <Component data-slot="button" className={cn(buttonVariants({ variant, size, className }))} {...props} />
   )
 }

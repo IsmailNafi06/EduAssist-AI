@@ -95,10 +95,16 @@ L’extraction est limitée à 2 000 000 de caractères. Le texte UTF-8 et une m
 | 409 | Contrainte d’intégrité, par exemple un cours référencé par un QCM |
 | 413 | Fichier, requête multipart ou texte extrait trop volumineux |
 | 415 | Type de requête incompatible ou signature PDF absente |
-| 422 | PDF corrompu, protégé ou sans texte extractible |
+| 422 | PDF corrompu, protégé, sans texte extractible ou contenant une action JavaScript, un lancement externe ou une pièce jointe détectée |
 | 500 | Erreur interne, par exemple un stockage inaccessible |
 
 Les erreurs du contrôleur utilisent `application/problem+json`. Une erreur de validation contient `fields`, la liste des champs concernés. Spring Security peut renvoyer un corps vide avant le contrôleur. Le client doit traiter le statut HTTP avant de décoder le corps.
+
+### Intégration navigateur
+
+L’aperçu et le téléchargement utilisent le même GET authentifié. Le client rend les pages dans un canevas PDF.js. Le remplacement emploie le POST du cours ciblé et renvoie le nouveau nombre de caractères. Un catalogue sans cours renvoie HTTP 200 avec `[]`. Un cours sans document reste consultable avec `hasDocument=false`.
+
+Les comptes et données de démonstration sont initialisés au démarrage local. Aucune route publique de peuplement n’existe. Le paramètre `result` de la page React référence un **quizId**, utilisé pour lire sa correction.
 
 ## Essai PowerShell
 

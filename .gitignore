@@ -29,6 +29,9 @@ id_ed25519
 
 # Supports et données locales
 uploads/
+/output/
+/tmp/
+__pycache__/
 *.pdf
 *.sql
 !/docs/schema.sql

@@ -10,6 +10,8 @@ import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 
 public interface QuizRepository extends JpaRepository<Quiz, Long> {
+    boolean existsByStudentIdAndCourseTeacherIdAndTitle(Long studentId, Long teacherId, String title);
+
     @Query("""
             select new com.eduassist.dto.QuizDtos$QuizItem(q.id, q.title, q.course.id, q.createdAt,
                 size(q.questions), (r.id is not null))

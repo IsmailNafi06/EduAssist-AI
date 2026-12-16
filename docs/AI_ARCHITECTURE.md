@@ -1,4 +1,4 @@
-# EduAssist AI · Architecture de la mission 2
+# EduAssist AI · Architecture du module IA
 
 ## Du document à la réponse
 
@@ -46,7 +46,9 @@ Le module Maven `spring-ai-openai` 1.1.8 fournit `OpenAiChatModel`. La construct
 
 Les consignes système sont fixes, sauf les paramètres validés de longueur, de niveau et de quantité. Le support, la question et l’historique sont sérialisés comme données dans un unique message utilisateur. Aucun rôle système libre n’est autorisé. L’IA n’a ni outils, ni accès au disque, ni accès à la base, ni accès aux variables d’environnement. La clé sert à authentifier le client HTTP. Aucun PDF binaire, identifiant JWT ou compte utilisateur n’est ajouté au prompt. Les passages de cours peuvent néanmoins contenir des données personnelles. L’établissement doit autoriser leur traitement externe avant activation.
 
-Les messages du modèle sont des données non fiables. Le prompt demande de distinguer les explications du cours des compléments. Quand le modèle indique que la réponse est absente, le serveur injecte une mention explicite. Ce mécanisme réduit les risques d’injection de consignes sans garantir l’exactitude pédagogique. Le frontend doit traiter le Markdown sans HTML actif ni ressources distantes.
+Les messages du modèle sont des données non fiables. Le prompt demande de distinguer les explications du cours des compléments. Quand le modèle indique que la réponse est absente, le serveur injecte une mention explicite. Ce mécanisme réduit les risques d’injection de consignes sans garantir l’exactitude pédagogique. Le client rend les titres, listes et blocs de code avec React Markdown. Le HTML brut est ignoré, les balises d’image et les liens sont exclus. Le chat autorise du Markdown à l’intérieur de la chaîne JSON de réponse. Les six derniers messages au maximum sont transmis dans l’historique, chacun limité à 1 000 caractères.
+
+Le navigateur attend au plus 80 secondes pour une fiche ou un dialogue, 150 secondes pour une génération de QCM. Il ne répète pas une opération payante sur un délai dépassé. Vérifier l’historique avant toute nouvelle tentative. Les QCM « Démo · » sont rédigés dans le générateur local, indépendamment du fournisseur. Le service de génération n’utilise jamais ces exercices comme réponses de secours.
 
 La connexion est limitée à 8 secondes et la lecture à 60 secondes par tentative. Les réponses 401/403 du fournisseur sont converties en indisponibilité du service, les quotas et limites de débit en 429, les dépassements de délai en 504 et les autres réponses invalides en 502. Le corps des erreurs du fournisseur ne doit pas être transmis au client. Les relances automatiques du client Spring AI sont désactivées.
 
@@ -59,6 +61,14 @@ La connexion est limitée à 8 secondes et la lecture à 60 secondes par tentati
 5. La note vaut `100 × bonnes réponses / nombre de questions`, arrondie au centième, moitié supérieure. Le modèle n’intervient jamais dans la correction. Le résultat détaillé est relu depuis MariaDB, même si l’IA est désactivée.
 
 Le stockage du choix dans chaque question convient au modèle actuel, où le quiz appartient à un seul étudiant et n’admet qu’une tentative. Pour des quiz partagés ou des tentatives multiples, les choix devront être rattachés à une tentative distincte.
+
+### Limites de fiabilité pédagogique
+
+Le backend garantit uniquement la forme du QCM : nombre de questions, quatre options, index valable, énoncés distincts, propositions distinctes et explication non vide. Il ne peut pas garantir que la bonne réponse soit correcte, que les distractions soient pertinentes ou que l’explication soit scientifiquement exacte.
+
+Le modèle reçoit seulement les passages sélectionnés du cours. Sur un document long, certains faits peuvent être absents de son contexte. Les figures, tableaux mal extractés, pages scannées et connaissances implicites peuvent aussi conduire à des erreurs.
+
+Les solutions produites doivent être considérées comme une proposition d’exercice à relire par l’enseignant. La correction automatique compare ensuite les réponses sélectionnées aux index enregistrés ; elle ne réévalue jamais le fond après soumission.
 
 ## Statistiques
 

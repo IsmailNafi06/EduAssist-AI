@@ -1,4 +1,8 @@
--- Initialisation d'une base MariaDB vide, sans comptes de demonstration.
+-- Installation sur une base MariaDB vide deja selectionnee (utf8mb4).
+-- Aucun compte, PDF ou resultat ici. Le peuplement dev facultatif est decrit dans DEMO.md.
+-- Un quiz appartient a un etudiant. selected_answer_index reste NULL avant soumission.
+-- uk_result_quiz interdit deux corrections du meme quiz.
+SET NAMES utf8mb4;
 CREATE TABLE `users` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `created_at` datetime(6) NOT NULL,

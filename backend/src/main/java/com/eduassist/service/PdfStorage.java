@@ -5,9 +5,17 @@ import java.io.Writer;
 import java.nio.file.Files;
 import java.nio.file.LinkOption;
 import java.nio.file.Path;
+import java.util.ArrayDeque;
 import java.util.Arrays;
+import java.util.Collections;
+import java.util.IdentityHashMap;
 import java.util.UUID;
 import org.apache.pdfbox.Loader;
+import org.apache.pdfbox.cos.COSArray;
+import org.apache.pdfbox.cos.COSBase;
+import org.apache.pdfbox.cos.COSDictionary;
+import org.apache.pdfbox.cos.COSName;
+import org.apache.pdfbox.cos.COSObject;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -40,7 +48,13 @@ public class PdfStorage {
         if (file.getSize() > MAX_BYTES) {
             throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Le PDF dépasse 10 Mo.");
         }
-        byte[] bytes = file.getBytes();
+        return store(file.getBytes());
+    }
+
+    public StoredPdf store(byte[] bytes) throws IOException {
+        if (bytes.length > MAX_BYTES) {
+            throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "Le PDF dépasse 10 Mo.");
+        }
         if (!Arrays.equals(Arrays.copyOf(bytes, SIGNATURE.length), SIGNATURE)) {
             throw new ResponseStatusException(HttpStatus.UNSUPPORTED_MEDIA_TYPE, "Un fichier PDF est requis.");
         }
@@ -60,6 +74,7 @@ public class PdfStorage {
             if (pdf.isEncrypted()) {
                 throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "Le PDF est protégé.");
             }
+            checkContent(pdf.getDocumentCatalog().getCOSObject());
             var text = new StringBuilder();
             var output = new Writer() {
                 @Override
@@ -82,6 +97,35 @@ public class PdfStorage {
             return content;
         } catch (IOException | IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "PDF illisible ou protégé.");
+        }
+    }
+
+    // Parcourir aussi les dictionnaires directs, sans suivre indéfiniment les références cycliques.
+    private void checkContent(COSDictionary catalog) {
+        var visited = Collections.newSetFromMap(new IdentityHashMap<COSBase, Boolean>());
+        var pending = new ArrayDeque<COSBase>();
+        pending.push(catalog);
+        while (!pending.isEmpty()) {
+            var entry = pending.pop();
+            if (!visited.add(entry)) continue;
+            if (entry instanceof COSObject reference) {
+                var value = reference.getObject();
+                if (value != null) pending.push(value);
+            } else if (entry instanceof COSArray items) {
+                for (var value : items) {
+                    if (value != null) pending.push(value);
+                }
+            } else if (entry instanceof COSDictionary dict) {
+                if (dict.containsKey(COSName.JS) || dict.containsKey(COSName.EMBEDDED_FILES)
+                        || dict.containsKey(COSName.EF) || "JavaScript".equals(dict.getNameAsString(COSName.S))
+                        || "Launch".equals(dict.getNameAsString(COSName.S))) {
+                    throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                            "Ce PDF contient des actions ou des fichiers intégrés non autorisés.");
+                }
+                for (var value : dict.getValues()) {
+                    if (value != null) pending.push(value);
+                }
+            }
         }
     }
 

@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import java.io.ByteArrayOutputStream;
 import java.util.UUID;
 import org.apache.pdfbox.pdmodel.*;
+import org.apache.pdfbox.pdmodel.interactive.action.PDActionJavaScript;
 import org.apache.pdfbox.pdmodel.font.PDType1Font;
 import org.apache.pdfbox.pdmodel.font.Standard14Fonts;
 import org.junit.jupiter.api.Test;
@@ -29,7 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 @SpringBootTest(properties = {"app.upload-dir=target/test-uploads", "app.ai.enabled=true", "app.ai.api-key="})
 @ActiveProfiles("dev")
-@AutoConfigureMockMvc
+@AutoConfigureMockMvc(print = org.springframework.boot.test.autoconfigure.web.servlet.MockMvcPrint.NONE)
 @Transactional
 class ApiIntegrationTest {
     private static final String COURSES = "/api/courses";
@@ -145,6 +146,21 @@ class ApiIntegrationTest {
         upload(path, teacher, pdf(null)).andExpect(status().isUnprocessableEntity());
         upload(path, teacher, new byte[10 * 1024 * 1024 + 1]).andExpect(status().isPayloadTooLarge());
         mvc.perform(get(path + "/document").header("Authorization", student))
+                .andExpect(status().isOk()).andExpect(content().bytes(valid));
+    }
+
+    @Test
+    void rejectsActivePdfAndPreservesTheExistingDocument() throws Exception {
+        String owner = teacher();
+        String path = COURSES + "/" + createCourse(owner);
+        byte[] valid = pdf("Support normal");
+        upload(path, owner, valid).andExpect(status().isOk());
+        try (var doc = org.apache.pdfbox.Loader.loadPDF(valid); var out = new ByteArrayOutputStream()) {
+            doc.getDocumentCatalog().setOpenAction(new PDActionJavaScript("/* test */"));
+            doc.save(out);
+            upload(path, owner, out.toByteArray()).andExpect(status().isUnprocessableEntity());
+        }
+        mvc.perform(get(path + "/document").header("Authorization", owner))
                 .andExpect(status().isOk()).andExpect(content().bytes(valid));
     }
 
