@@ -8,7 +8,8 @@ Projet de stage d’Ismail Nafi. Préserver un monolithe modulaire simple et une
 - Les contrôleurs valident les DTO et délèguent aux services. Utiliser l’injection par constructeur et les transactions de service. Garder les requêtes JPA dans les dépôts.
 - MariaDB XAMPP sur localhost:3306, base eduassist_db, Connector/J MariaDB et MariaDBDialect. Les identifiants viennent de l’environnement. Seul dev autorise la mise à jour automatique du schéma et les comptes de démonstration. Maintenir docs/schema.sql pour les installations vierges.
 - Frontend React et TypeScript strict avec Vite, Tailwind, composants shadcn/ui locaux, Lucide, Axios, React Router et Recharts. Utiliser `@/` pour les imports depuis src.
-- La mission initiale couvre authentification, cours et PDF. Attendre une demande métier pour les écrans, l’IA via Spring AI et OpenAI, les QCM et les statistiques.
+- Le backend inclut les cours, le chat, les résumés, les QCM individuels et les statistiques. Consulter docs/AI_ARCHITECTURE.md et docs/API.md pour construire les écrans métier lors de la prochaine mission.
+- Réutiliser AiProperties et OpenAiProvider avec Spring AI. Garder l’IA désactivée par défaut. Ne jamais envoyer la clé au frontend, journaliser les en-têtes ou intégrer la clé au prompt. Simuler le fournisseur dans les tests ordinaires. Réserver LiveOpenAiIT aux essais réels explicitement demandés.
 
 ## Règles de travail
 

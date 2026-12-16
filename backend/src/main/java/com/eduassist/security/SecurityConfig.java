@@ -83,6 +83,11 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET, "/api/auth/me", "/api/courses/**")
                             .hasAnyRole("STUDENT", "TEACHER")
                         .requestMatchers("/api/courses/**").hasRole("TEACHER")
+                        .requestMatchers(HttpMethod.POST, "/api/ai/chat", "/api/ai/summary")
+                            .hasAnyRole("STUDENT", "TEACHER")
+                        .requestMatchers("/api/quizzes/**", "/api/results/me", "/api/dashboard/student")
+                            .hasRole("STUDENT")
+                        .requestMatchers("/api/results/teacher", "/api/dashboard/teacher").hasRole("TEACHER")
                         .anyRequest().denyAll())
                 .oauth2ResourceServer(oauth -> oauth.jwt(jwt -> jwt.jwtAuthenticationConverter(converter)))
                 .build();

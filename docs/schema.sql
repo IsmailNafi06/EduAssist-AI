@@ -41,6 +41,7 @@ CREATE TABLE `quizzes` (
 CREATE TABLE `questions` (
   `id` bigint(20) NOT NULL AUTO_INCREMENT,
   `correct_answer_index` int(11) NOT NULL,
+  `selected_answer_index` int(11) DEFAULT NULL,
   `explanation` text NOT NULL,
   `optiona` varchar(1000) NOT NULL,
   `optionb` varchar(1000) NOT NULL,
@@ -51,7 +52,8 @@ CREATE TABLE `questions` (
   PRIMARY KEY (`id`),
   KEY `FKn3gvco4b0kewxc0bywf1igfms` (`quiz_id`),
   CONSTRAINT `FKn3gvco4b0kewxc0bywf1igfms` FOREIGN KEY (`quiz_id`) REFERENCES `quizzes` (`id`),
-  CONSTRAINT `CONSTRAINT_1` CHECK (`correct_answer_index` between 0 and 3)
+  CONSTRAINT `CONSTRAINT_1` CHECK (`correct_answer_index` between 0 and 3),
+  CONSTRAINT `ck_selected_answer` CHECK (`selected_answer_index` between 0 and 3)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE `quiz_results` (
@@ -63,7 +65,7 @@ CREATE TABLE `quiz_results` (
   `quiz_id` bigint(20) NOT NULL,
   `student_id` bigint(20) NOT NULL,
   PRIMARY KEY (`id`),
-  KEY `FKmmvfwhutqbn5u6n25e4405pw9` (`quiz_id`),
+  UNIQUE KEY `uk_result_quiz` (`quiz_id`),
   KEY `FK27oneimg9j5b0vocr7n1ky2uq` (`student_id`),
   CONSTRAINT `FK27oneimg9j5b0vocr7n1ky2uq` FOREIGN KEY (`student_id`) REFERENCES `users` (`id`),
   CONSTRAINT `FKmmvfwhutqbn5u6n25e4405pw9` FOREIGN KEY (`quiz_id`) REFERENCES `quizzes` (`id`),

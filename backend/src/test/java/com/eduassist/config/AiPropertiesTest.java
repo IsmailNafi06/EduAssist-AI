@@ -53,12 +53,14 @@ class AiPropertiesTest {
     }
 
     @Test
-    void refusesIncompleteConfigurationWhenEnabled() {
+    void startsWithoutKeyAndUsesDefaultModel() {
         withEnvironment(Map.of("AI_ENABLED", "true", "OPENAI_MODEL", "test-model"))
-                .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
-                        "OPENAI_API_KEY est requise lorsque AI_ENABLED=true."));
+                .run(context -> assertThat(context.getBean(AiProperties.class).available()).isFalse());
         withEnvironment(Map.of("AI_ENABLED", "true", "OPENAI_API_KEY", "test-only"))
-                .run(context -> assertThat(context.getStartupFailure()).hasRootCauseMessage(
-                        "OPENAI_MODEL est requis lorsque AI_ENABLED=true."));
+                .run(context -> {
+                    var config = context.getBean(AiProperties.class);
+                    assertThat(config.model()).isEqualTo("gpt-4o-mini");
+                    assertThat(config.available()).isTrue();
+                });
     }
 }

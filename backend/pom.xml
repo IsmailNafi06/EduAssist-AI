@@ -11,12 +11,17 @@
     </parent>
     <groupId>com.eduassist</groupId>
     <artifactId>eduassist</artifactId>
-    <version>0.1.0</version>
+    <version>0.2.0</version>
     <name>EduAssist AI</name>
     <properties>
         <java.version>21</java.version>
     </properties>
     <dependencies>
+        <dependency>
+            <groupId>org.springframework.ai</groupId>
+            <artifactId>spring-ai-openai</artifactId>
+            <version>1.1.8</version>
+        </dependency>
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-web</artifactId>

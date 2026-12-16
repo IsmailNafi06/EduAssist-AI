@@ -27,7 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.transaction.annotation.Transactional;
 
-@SpringBootTest(properties = "app.upload-dir=target/test-uploads")
+@SpringBootTest(properties = {"app.upload-dir=target/test-uploads", "app.ai.enabled=true", "app.ai.api-key="})
 @ActiveProfiles("dev")
 @AutoConfigureMockMvc
 @Transactional
@@ -148,12 +148,29 @@ class ApiIntegrationTest {
                 .andExpect(status().isOk()).andExpect(content().bytes(valid));
     }
 
+    @Test
+    void missingKeyDoesNotPreventStartupOrCreateFakeContent() throws Exception {
+        String teacher = teacher();
+        String student = student();
+        long id = createCourse(teacher);
+        upload(COURSES + "/" + id, teacher, pdf("Les matrices")).andExpect(status().isOk());
+        for (String path : new String[]{"/api/ai/chat", "/api/ai/summary", "/api/quizzes/generate"}) {
+            String request = """
+                    {"courseId":%d,"question":"Calcul ?","detailLevel":"SHORT","questionCount":5,"difficulty":"EASY"}
+                    """.formatted(id);
+            mvc.perform(post(path).header("Authorization", student)
+                            .contentType(MediaType.APPLICATION_JSON).content(request))
+                    .andExpect(status().isServiceUnavailable())
+                    .andExpect(jsonPath("$.detail").value(org.hamcrest.Matchers.containsString("OPENAI_API_KEY")));
+        }
+    }
+
     private ResultActions upload(String path, String actor, byte[] bytes) throws Exception {
         var file = new MockMultipartFile("file", "../../cours.pdf", "application/pdf", bytes);
         return mvc.perform(multipart(path + "/document").file(file).header("Authorization", actor));
     }
 
-    private byte[] pdf(String text) throws Exception {
+    static byte[] pdf(String text) throws Exception {
         try (var pdf = new PDDocument(); var out = new ByteArrayOutputStream()) {
             var page = new PDPage();
             pdf.addPage(page);
@@ -162,7 +179,10 @@ class ApiIntegrationTest {
                     stream.beginText();
                     stream.setFont(new PDType1Font(Standard14Fonts.FontName.HELVETICA), 12);
                     stream.newLineAtOffset(50, 700);
-                    stream.showText(text);
+                    for (String line : text.lines().toList()) {
+                        stream.showText(line);
+                        stream.newLineAtOffset(0, -18);
+                    }
                     stream.endText();
                 }
             }

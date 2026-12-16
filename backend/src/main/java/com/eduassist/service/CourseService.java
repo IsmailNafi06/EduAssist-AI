@@ -35,6 +35,16 @@ public class CourseService {
         return CourseResponse.from(access(id, actor, false));
     }
 
+    public Course support(Long id, User actor) {
+        Course course = access(id, actor, false);
+        if (course.getPdfPath() == null || course.getExtractedContent() == null
+                || course.getExtractedContent().isBlank()) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY,
+                    "Ce cours ne contient pas encore de support PDF avec du texte exploitable.");
+        }
+        return course;
+    }
+
     @Transactional
     public CourseResponse create(CourseRequest request, User actor) {
         requireTeacher(actor);

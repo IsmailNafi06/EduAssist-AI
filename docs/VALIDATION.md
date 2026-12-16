@@ -1,4 +1,60 @@
-# Compte rendu de la mission 1
+# Validations EduAssist AI
+
+## Mission 2 · Backend 0.2.0
+
+Vérifications réalisées le 16 décembre 2026 sous Windows, sur MariaDB XAMPP 10.4.32 et Java 21. Spring Boot 3.5.16 utilise le module `spring-ai-openai` 1.1.8. Le frontend est inchangé.
+
+### Suite sans appels externes au modèle
+
+Depuis `backend`, `.\mvnw.cmd verify` a produit le JAR exécutable `target/eduassist-0.2.0.jar`. Les 16 tests ont réussi, sans échec, erreur ou test ignoré.
+
+| Classe | Tests | Périmètre |
+| --- | ---: | --- |
+| ApiIntegrationTest | 5 | Connexion, JWT, droits, CRUD, import et restitution de PDF, démarrage sans clé et réponse 503 sur les trois routes IA |
+| AiPropertiesTest | 3 | Variables, activation facultative, modèle par défaut, clé absente des représentations JSON et texte |
+| LearningApiTest | 5 | Fournisseur simulé, droits sur les cours et les quiz, recherche lexicale, résumé partiel, validation JSON, régénération bornée, correction, persistance et statistiques |
+| OpenAiProviderTest | 3 | Désactivation sans appel, distinction quota/débit, erreur du fournisseur, panne réseau et délai dépassé |
+
+Les tests utilisent la base locale et des transactions annulées. Les réponses de fournisseur invalides sont simulées, notamment les objets malformés, les quantités erronées, les propositions dupliquées, les mauvais types, les questions répétées et les explications manquantes. Le test de correction vide le contexte JPA avant relecture. Les statistiques testent deux enseignants et plusieurs étudiants, ainsi que le cas sans résultat.
+
+Depuis une copie temporaire du frontend, `npm.cmd ci` puis `npm.cmd run build` ont réussi (TypeScript et Vite). Aucun écran métier n’a été ajouté.
+
+### Essai OpenAI facultatif
+
+Le test `LiveOpenAiIT` est séparé de `verify`. Il utilise MockMvc pour traverser les contrôleurs Spring, un vrai fichier PDF créé avec PDFBox, les deux comptes de développement, la base locale et le client Spring AI réel. Le modèle est appelé sur un support pédagogique de test consacré aux fractions. Les écritures sont annulées et les fichiers temporaires supprimés.
+
+Lancer uniquement pour un essai autorisé, facturé sur le compte du projet. Fermer le terminal dédié après le test. La clé doit déjà être définie dans l’environnement utilisateur.
+
+```powershell
+Set-Location C:\Users\LENOVO\EduAssist-AI\backend
+$env:AI_ENABLED = 'true'
+$env:OPENAI_MODEL = 'gpt-4o-mini'
+$env:EDUASSIST_LIVE_TEST = 'true'
+.\mvnw.cmd test "-Dtest=LiveOpenAiIT"
+```
+
+Pour cibler un seul scénario, utiliser par exemple `"-Dtest=LiveOpenAiIT#summary"`. Le fournisseur est sollicité une fois pour le chat et une fois pour le résumé. La génération du QCM peut solliciter une seconde réponse si le JSON initial ne passe pas les contrôles.
+
+| Vérification réelle avec gpt-4o-mini | Résultat observé côté EduAssist |
+| --- | --- |
+| Chat sur le numérateur | HTTP 200, réponse rattachée au support |
+| Résumé SHORT | Premier essai HTTP 502. Après ajout d’un schéma JSON strict et ajustement du budget de sortie, HTTP 200 avec contenu sur les fractions, rubriques Markdown et couverture complète |
+| QCM EASY | HTTP 201, cinq questions, aucune bonne réponse ni explication dans le DTO |
+
+Après le premier essai, seuls le résumé et le QCM ont été lancés. Les codes ci-dessus sont ceux des routes EduAssist, pas une mesure du solde OpenAI. Les contrôles de forme ne constituent pas une expertise du contenu pédagogique.
+
+### Vérifications sur le serveur local
+
+- Le JAR 0.2.0 a démarré sur le port 8081 sans clé et sans IA. Le document OpenAPI expose 20 opérations. Les deux connexions de démonstration ont fonctionné.
+- Dans une fixture SQL temporaire de cinq questions, deux requêtes HTTP concurrentes ont soumis le même quiz. Une réponse 200 et une réponse 409 ont été reçues. Une requête SQL distincte a confirmé un seul résultat et cinq choix enregistrés. Trois bonnes réponses ont produit 60/100.
+- Une nouvelle requête a relu la correction. Les deux historiques et les deux tableaux de bord contenaient le résultat attendu. La fixture a été supprimée.
+- La colonne `selected_answer_index`, le contrôle de sa plage et l’index unique `uk_result_quiz` ont été vérifiés sur la base existante. La limite `max_allowed_packet` demeure à 1 048 576 octets. Aucune configuration globale XAMPP modifiée.
+
+### Limites de la validation
+
+Les essais réels utilisent un petit PDF textuel. La sélection des passages sur document long et les erreurs de quota sont contrôlées dans les tests sans appel réel à OpenAI. La version de production 0.2.0 n’a pas été déployée. Les interfaces métier restent à réaliser.
+
+## Archives de la mission 1 · Backend 0.1.0
 
 Vérification locale du 16 décembre 2026 sous Windows.
 

@@ -1,6 +1,6 @@
 # EduAssist AI
 
-Mini-projet de stage professionnel d’Ismail Nafi. Cette première mission fournit le socle REST, l’authentification et la gestion des cours et de leurs supports PDF. Le frontend affiche une page d’accueil technique en français. Les écrans métier, l’assistant, les résumés, la génération de QCM et les statistiques restent à développer.
+Mini-projet de stage professionnel d’Ismail Nafi. Le backend gère l’authentification, les cours et leurs PDF, le dialogue pédagogique, les résumés, les QCM individuels et les tableaux de bord. Le frontend affiche encore une page d’accueil technique en français. Les interfaces métier feront l’objet d’une prochaine mission.
 
 ## Démarrer sous Windows
 
@@ -27,13 +27,13 @@ Si le compte local a un mot de passe, remplacer `--skip-password` par `-p` pour 
 ```powershell
 Set-Location C:\Users\LENOVO\EduAssist-AI\backend
 .\mvnw.cmd verify
-if ($LASTEXITCODE -eq 0) { java -jar target\eduassist-0.1.0.jar --spring.profiles.active=dev }
+if ($LASTEXITCODE -eq 0) { java -jar target\eduassist-0.2.0.jar --spring.profiles.active=dev }
 ```
 
 Pour démarrer directement depuis les sources, utiliser `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"` depuis `backend`.
 
 - [Swagger UI](http://localhost:8081/swagger-ui/index.html) et [OpenAPI JSON](http://localhost:8081/v3/api-docs) en développement.
-- [Contrat des neuf opérations REST](docs/API.md) et [compte rendu de vérification](docs/VALIDATION.md).
+- [Contrat des 20 opérations REST](docs/API.md), [architecture IA](docs/AI_ARCHITECTURE.md) et [compte rendu de vérification](docs/VALIDATION.md).
 
 ### 3. Frontend dans le second terminal
 
@@ -65,9 +65,9 @@ Le profil `dev` crée les comptes manquants et conserve les comptes existants. L
 | `DB_USERNAME`, `DB_PASSWORD` | `root`, chaîne vide | Valeurs à fournir en production |
 | `JWT_SECRET` | clé aléatoire en mémoire si absente | Au moins 32 octets aléatoires encodés en Base64 |
 | `UPLOAD_DIR` | `./uploads` | Chemin relatif au répertoire de lancement du backend ou chemin absolu |
-| `AI_ENABLED` | `false` | Laisser désactivé pour la mission 1 |
-| `OPENAI_API_KEY` | vide | Clé privée du backend, obligatoire si `AI_ENABLED=true` |
-| `OPENAI_MODEL` | vide | Identifiant du modèle, obligatoire si `AI_ENABLED=true` |
+| `AI_ENABLED` | `false` | Active les trois routes utilisant OpenAI |
+| `OPENAI_API_KEY` | vide | Clé privée requise uniquement pour les appels au fournisseur |
+| `OPENAI_MODEL` | `gpt-4o-mini` | Modèle compatible Chat Completions et sortie JSON |
 | `VITE_API_URL` | `http://localhost:8081/api` | URL publique du client Axios |
 
 En l’absence de clé fixe en développement, redémarrer invalide les jetons émis. CORS autorise les origines locales `localhost` et `127.0.0.1` sur le port 5173 en HTTP.
@@ -76,8 +76,7 @@ En l’absence de clé fixe en développement, redémarrer invalide les jetons �
 
 1. Appuyer sur **Win + R**, saisir `sysdm.cpl` et valider. Dans **Paramètres système avancés**, ouvrir **Variables d’environnement**.
 2. Dans **Variables utilisateur**, sélectionner `OPENAI_API_KEY` puis **Modifier** si elle existe. Sinon, choisir **Nouvelle**. Coller la clé uniquement dans **Valeur de la variable**, sans guillemets. Valider les fenêtres avec **OK**.
-3. Laisser `AI_ENABLED` absent ou à `false`. Le modèle indiqué dans `.env.example` est un exemple. Pour la prochaine mission, renseigner `OPENAI_MODEL` avec un identifiant disponible pour le projet OpenAI.
-4. Fermer complètement VS Code et les terminaux, puis les rouvrir. Relancer le backend depuis ce nouvel environnement. Un processus déjà démarré conserve ses anciennes variables.
+3. Fermer complètement VS Code et les terminaux, puis les rouvrir. Un processus déjà démarré conserve ses anciennes variables. Ni `.env` ni `.env.example` ne sont chargés automatiquement.
 
 Pour vérifier la présence de la clé sans afficher son contenu, exécuter dans le nouveau terminal PowerShell
 
@@ -87,19 +86,31 @@ Pour vérifier la présence de la clé sans afficher son contenu, exécuter dans
 
 `True` indique qu’une valeur non vide est disponible dans ce terminal. Les processus lancés par cette session peuvent hériter de cette variable. Ne jamais la copier dans le code, dans un fichier suivi par Git, dans une variable `VITE_*` ou dans les journaux.
 
-Les deux profils Spring lient ces variables à `app.ai` au démarrage. Si l’activation est demandée avec une clé ou un modèle vide, le démarrage échoue en indiquant le nom manquant. La configuration ne contacte pas OpenAI et ne vérifie ni la validité de la clé ni l’accès au modèle. Aucun client IA n’est installé à ce stade.
+Pour activer l’IA uniquement dans le terminal du backend, lancer les commandes suivantes à la place du démarrage standard. Libérer le port 8081 si une instance est déjà active.
+
+```powershell
+Set-Location C:\Users\LENOVO\EduAssist-AI\backend
+$env:AI_ENABLED = 'true'
+$env:OPENAI_MODEL = 'gpt-4o-mini'
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=dev"
+```
+
+Les deux profils Spring lient ces variables à `app.ai` au démarrage. Sans clé ou si l’IA est désactivée, le serveur démarre et renvoie 503 pour les demandes de génération sur un support valide. Le catalogue, les quiz enregistrés, la correction et les statistiques restent utilisables. Fermer ce terminal pour abandonner ses réglages temporaires.
+
+Le chat, les résumés et les QCM transmettent des passages du support à OpenAI et peuvent entraîner des frais. Utiliser uniquement des documents autorisés. Le chat transmet aussi la question et l’historique fourni. Aucune requête IA au démarrage.
 
 ### Production
 
 Utiliser une base vide dédiée, séparée des données de démonstration. Appliquer [docs/schema.sql](docs/schema.sql) une fois avec un compte d’administration. Le profil `prod` valide le schéma au démarrage et désactive Swagger. Seul `dev` utilise `ddl-auto=update`. Ne pas activer les deux profils ensemble.
 
-Fournir au processus un compte MariaDB à privilèges limités, son mot de passe, une clé JWT stable via le gestionnaire de secrets et un répertoire persistant privé pour les PDF. Configurer HTTPS et servir l’API et le frontend sous la même origine. Aucun compte n’est créé automatiquement en production.
+Pour une base de mission 1 existante, suivre la [migration additive](docs/AI_ARCHITECTURE.md#migration-mariadb). Fournir au processus un compte MariaDB à privilèges limités, son mot de passe, une clé JWT stable via le gestionnaire de secrets et un répertoire persistant privé pour les PDF. Configurer HTTPS et servir l’API et le frontend sous la même origine. Aucun compte n’est créé automatiquement en production.
 
 ## Tests
 
 - Depuis `backend`, `.\mvnw.cmd test` active le profil `dev` et utilise une base MariaDB réelle. Les tests supposent les identifiants de démonstration initiaux. Ils annulent leurs transactions et isolent les PDF sous `target/test-uploads`. Le schéma et les comptes de démonstration persistent. Ne jamais cibler une base de production.
-- Depuis `frontend`, `npm.cmd run build` vérifie TypeScript et génère `dist/`.
+- Depuis `frontend`, `npm.cmd ci` puis `npm.cmd run build` vérifient TypeScript et génèrent `dist/`.
+- La suite `.\mvnw.cmd verify` utilise des simulations pour le fournisseur. Le [test réel facultatif](docs/VALIDATION.md#essai-openai-facultatif) doit être demandé séparément.
 
 ## Organisation
 
-Le monolithe Spring Boot suit le chemin contrôleur → service → dépôt JPA. Les DTO définissent le contrat public. Les cinq entités sont `User`, `Course`, `Quiz`, `Question` et `QuizResult`. L’index de la bonne réponse va de 0 à 3 et le score est un pourcentage de 0 à 100. Les trois entités de QCM préparent la suite du projet. Aucun endpoint de QCM ou d’IA n’est exposé.
+Le monolithe Spring Boot suit le chemin contrôleur → service → dépôt JPA. Les DTO définissent le contrat public. Les cinq entités sont `User`, `Course`, `Quiz`, `Question` et `QuizResult`. Les index vont de 0 à 3 et le score est un pourcentage de 0 à 100. Chaque QCM est individuel et admet une seule soumission.
