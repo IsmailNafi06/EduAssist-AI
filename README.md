@@ -65,9 +65,29 @@ Le profil `dev` crée les comptes manquants et conserve les comptes existants. L
 | `DB_USERNAME`, `DB_PASSWORD` | `root`, chaîne vide | Valeurs à fournir en production |
 | `JWT_SECRET` | clé aléatoire en mémoire si absente | Au moins 32 octets aléatoires encodés en Base64 |
 | `UPLOAD_DIR` | `./uploads` | Chemin relatif au répertoire de lancement du backend ou chemin absolu |
+| `AI_ENABLED` | `false` | Laisser désactivé pour la mission 1 |
+| `OPENAI_API_KEY` | vide | Clé privée du backend, obligatoire si `AI_ENABLED=true` |
+| `OPENAI_MODEL` | vide | Identifiant du modèle, obligatoire si `AI_ENABLED=true` |
 | `VITE_API_URL` | `http://localhost:8081/api` | URL publique du client Axios |
 
 En l’absence de clé fixe en développement, redémarrer invalide les jetons émis. CORS autorise les origines locales `localhost` et `127.0.0.1` sur le port 5173 en HTTP.
+
+### Préparer OpenAI sous Windows
+
+1. Appuyer sur **Win + R**, saisir `sysdm.cpl` et valider. Dans **Paramètres système avancés**, ouvrir **Variables d’environnement**.
+2. Dans **Variables utilisateur**, sélectionner `OPENAI_API_KEY` puis **Modifier** si elle existe. Sinon, choisir **Nouvelle**. Coller la clé uniquement dans **Valeur de la variable**, sans guillemets. Valider les fenêtres avec **OK**.
+3. Laisser `AI_ENABLED` absent ou à `false`. Le modèle indiqué dans `.env.example` est un exemple. Pour la prochaine mission, renseigner `OPENAI_MODEL` avec un identifiant disponible pour le projet OpenAI.
+4. Fermer complètement VS Code et les terminaux, puis les rouvrir. Relancer le backend depuis ce nouvel environnement. Un processus déjà démarré conserve ses anciennes variables.
+
+Pour vérifier la présence de la clé sans afficher son contenu, exécuter dans le nouveau terminal PowerShell
+
+```powershell
+-not [string]::IsNullOrWhiteSpace($env:OPENAI_API_KEY)
+```
+
+`True` indique qu’une valeur non vide est disponible dans ce terminal. Les processus lancés par cette session peuvent hériter de cette variable. Ne jamais la copier dans le code, dans un fichier suivi par Git, dans une variable `VITE_*` ou dans les journaux.
+
+Les deux profils Spring lient ces variables à `app.ai` au démarrage. Si l’activation est demandée avec une clé ou un modèle vide, le démarrage échoue en indiquant le nom manquant. La configuration ne contacte pas OpenAI et ne vérifie ni la validité de la clé ni l’accès au modèle. Aucun client IA n’est installé à ce stade.
 
 ### Production
 
